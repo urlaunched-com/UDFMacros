@@ -5,6 +5,80 @@ import SwiftSyntaxMacrosTestSupport
 import XCTest
 
 final class AutoEquatableMacroTests: XCTestCase {
+    func testAutoEquatableForPublicTypes() throws {
+        #if canImport(UDFMacrosMacros)
+            assertMacroExpansion(
+                """
+                public typealias CommandWith<T> = (T) -> Void
+
+                @AutoEquatable
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+                }
+
+                @AutoEquatable
+                public struct Identifier {
+                    let value: Int
+                }
+
+                @AutoEquatable
+                open class Model {
+                    let value: Int = 0
+                }
+                """,
+                expandedSource: """
+                public typealias CommandWith<T> = (T) -> Void
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+
+                    public static func ==(lhs: Route, rhs: Route) -> Bool {
+                        switch (lhs, rhs) {
+                        case (.signIn, .signIn):
+                            true
+                        case let (.signOut(_), .signOut(_)):
+                            true
+                        case let (.myProfile(lhs0), .myProfile(rhs0)):
+                            lhs0 == rhs0
+                        default:
+                            false
+                        }
+                    }
+                }
+                public struct Identifier {
+                    let value: Int
+
+                    public static func ==(lhs: Identifier, rhs: Identifier) -> Bool {
+                        lhs.value == rhs.value
+                    }
+                }
+                open class Model {
+                    let value: Int = 0
+
+                    public static func ==(lhs: Model, rhs: Model) -> Bool {
+                        lhs.value == rhs.value
+                    }
+                }
+
+                extension Route: Equatable {
+                }
+
+                extension Identifier: Equatable {
+                }
+
+                extension Model: Equatable {
+                }
+                """,
+                macros: testMacros
+            )
+        #else
+            throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
     func testAutoEquatableForEnum() throws {
         #if canImport(UDFMacrosMacros)
             assertMacroExpansion(
@@ -1009,9 +1083,7 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public enum TestEnum {
                     case simple
                     case detail(id: Int)
-                }
 
-                extension TestEnum: Equatable {
                     public static func ==(lhs: TestEnum, rhs: TestEnum) -> Bool {
                         switch (lhs, rhs) {
                         case (.simple, .simple):
@@ -1022,6 +1094,9 @@ final class AutoEquatableMacroTests: XCTestCase {
                             false
                         }
                     }
+                }
+
+                extension TestEnum: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1042,12 +1117,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 public struct TestStruct {
                     let id: Int
-                }
 
-                extension TestStruct: Equatable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestStruct: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1068,12 +1144,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 package struct TestStruct {
                     let id: Int
+
+                    public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
+                        lhs.id == rhs.id
+                    }
                 }
 
                 extension TestStruct: Equatable {
-                    package static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1094,12 +1171,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 open class TestClass {
                     let id: Int
-                }
 
-                extension TestClass: Equatable {
                     public static func ==(lhs: TestClass, rhs: TestClass) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestClass: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1124,13 +1202,14 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
                     }
                 }
 
                 extension Outer.Inner: Equatable {
-                    public static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1155,13 +1234,14 @@ final class AutoEquatableMacroTests: XCTestCase {
                 package extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
                     }
                 }
 
                 extension Outer.Inner: Equatable {
-                    package static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1185,12 +1265,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public struct TestStruct {
                     let id: Int
                     let action: CommandWith<Int>
-                }
 
-                extension TestStruct: Equatable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestStruct: Equatable {
                 }
                 """#,
                 macros: testMacros

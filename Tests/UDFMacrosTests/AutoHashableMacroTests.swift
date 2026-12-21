@@ -5,6 +5,100 @@ import SwiftSyntaxMacrosTestSupport
 import XCTest
 
 final class AutoHashableMacroTests: XCTestCase {
+    func testAutoHashableForPublicTypes() throws {
+        #if canImport(UDFMacrosMacros)
+            assertMacroExpansion(
+                """
+                public typealias CommandWith<T> = (T) -> Void
+
+                @AutoHashable
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+                }
+
+                @AutoHashable
+                public struct Identifier {
+                    let value: Int
+                }
+
+                @AutoHashable
+                open class Model {
+                    let value: Int = 0
+                }
+                """,
+                expandedSource: """
+                public typealias CommandWith<T> = (T) -> Void
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+
+                    public static func ==(lhs: Route, rhs: Route) -> Bool {
+                        switch (lhs, rhs) {
+                        case (.signIn, .signIn):
+                            true
+                        case let (.signOut(_), .signOut(_)):
+                            true
+                        case let (.myProfile(lhs0), .myProfile(rhs0)):
+                            lhs0 == rhs0
+                        default:
+                            false
+                        }
+                    }
+
+                    public func hash(into hasher: inout Hasher) {
+                        switch self {
+                        case .signIn:
+                            hasher.combine("signIn")
+                        case .signOut:
+                            hasher.combine("signOut")
+                        case let .myProfile(value0):
+                            hasher.combine("myProfile")
+                            hasher.combine(value0)
+                        }
+                    }
+                }
+                public struct Identifier {
+                    let value: Int
+
+                    public static func ==(lhs: Identifier, rhs: Identifier) -> Bool {
+                        lhs.value == rhs.value
+                    }
+
+                    public func hash(into hasher: inout Hasher) {
+                        hasher.combine(value)
+                    }
+                }
+                open class Model {
+                    let value: Int = 0
+
+                    public static func ==(lhs: Model, rhs: Model) -> Bool {
+                        lhs.value == rhs.value
+                    }
+
+                    public func hash(into hasher: inout Hasher) {
+                        hasher.combine(value)
+                    }
+                }
+
+                extension Route: Hashable {
+                }
+
+                extension Identifier: Hashable {
+                }
+
+                extension Model: Hashable {
+                }
+                """,
+                macros: testMacros
+            )
+        #else
+            throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
     func testAutoHashableForStruct() throws {
         #if canImport(UDFMacrosMacros)
             assertMacroExpansion(
@@ -571,9 +665,7 @@ final class AutoHashableMacroTests: XCTestCase {
                 public enum TestEnum {
                     case simple
                     case detail(id: Int)
-                }
 
-                extension TestEnum: Hashable {
                     public static func ==(lhs: TestEnum, rhs: TestEnum) -> Bool {
                         switch (lhs, rhs) {
                         case (.simple, .simple):
@@ -584,6 +676,7 @@ final class AutoHashableMacroTests: XCTestCase {
                             false
                         }
                     }
+
                     public func hash(into hasher: inout Hasher) {
                         switch self {
                         case .simple:
@@ -593,6 +686,9 @@ final class AutoHashableMacroTests: XCTestCase {
                             hasher.combine(value0)
                         }
                     }
+                }
+
+                extension TestEnum: Hashable {
                 }
                 """#,
                 macros: testMacros
@@ -613,15 +709,17 @@ final class AutoHashableMacroTests: XCTestCase {
                 expandedSource: #"""
                 public struct TestStruct {
                     let id: Int
-                }
 
-                extension TestStruct: Hashable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+
                     public func hash(into hasher: inout Hasher) {
                         hasher.combine(id)
                     }
+                }
+
+                extension TestStruct: Hashable {
                 }
                 """#,
                 macros: testMacros
@@ -642,15 +740,17 @@ final class AutoHashableMacroTests: XCTestCase {
                 expandedSource: #"""
                 package struct TestStruct {
                     let id: Int
+
+                    public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
+                        lhs.id == rhs.id
+                    }
+
+                    public func hash(into hasher: inout Hasher) {
+                        hasher.combine(id)
+                    }
                 }
 
                 extension TestStruct: Hashable {
-                    package static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
-                        lhs.id == rhs.id
-                    }
-                    package func hash(into hasher: inout Hasher) {
-                        hasher.combine(id)
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -671,15 +771,17 @@ final class AutoHashableMacroTests: XCTestCase {
                 expandedSource: #"""
                 open class TestClass {
                     let id: Int
-                }
 
-                extension TestClass: Hashable {
                     public static func ==(lhs: TestClass, rhs: TestClass) -> Bool {
                         lhs.id == rhs.id
                     }
+
                     public func hash(into hasher: inout Hasher) {
                         hasher.combine(id)
                     }
+                }
+
+                extension TestClass: Hashable {
                 }
                 """#,
                 macros: testMacros
@@ -704,16 +806,18 @@ final class AutoHashableMacroTests: XCTestCase {
                 public extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
+
+                        public func hash(into hasher: inout Hasher) {
+                            hasher.combine(id)
+                        }
                     }
                 }
 
                 extension Outer.Inner: Hashable {
-                    public static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
-                    public func hash(into hasher: inout Hasher) {
-                        hasher.combine(id)
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -738,16 +842,18 @@ final class AutoHashableMacroTests: XCTestCase {
                 package extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
+
+                        public func hash(into hasher: inout Hasher) {
+                            hasher.combine(id)
+                        }
                     }
                 }
 
                 extension Outer.Inner: Hashable {
-                    package static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
-                    package func hash(into hasher: inout Hasher) {
-                        hasher.combine(id)
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -771,15 +877,17 @@ final class AutoHashableMacroTests: XCTestCase {
                 public struct TestStruct {
                     let id: Int
                     let action: CommandWith<Int>
-                }
 
-                extension TestStruct: Hashable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+
                     public func hash(into hasher: inout Hasher) {
                         hasher.combine(id)
                     }
+                }
+
+                extension TestStruct: Hashable {
                 }
                 """#,
                 macros: testMacros
