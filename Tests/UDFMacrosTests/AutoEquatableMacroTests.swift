@@ -1083,9 +1083,7 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public enum TestEnum {
                     case simple
                     case detail(id: Int)
-                }
 
-                extension TestEnum: Equatable {
                     public static func ==(lhs: TestEnum, rhs: TestEnum) -> Bool {
                         switch (lhs, rhs) {
                         case (.simple, .simple):
@@ -1096,6 +1094,9 @@ final class AutoEquatableMacroTests: XCTestCase {
                             false
                         }
                     }
+                }
+
+                extension TestEnum: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1116,12 +1117,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 public struct TestStruct {
                     let id: Int
-                }
 
-                extension TestStruct: Equatable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestStruct: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1142,12 +1144,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 package struct TestStruct {
                     let id: Int
+
+                    public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
+                        lhs.id == rhs.id
+                    }
                 }
 
                 extension TestStruct: Equatable {
-                    package static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1168,12 +1171,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 expandedSource: #"""
                 open class TestClass {
                     let id: Int
-                }
 
-                extension TestClass: Equatable {
                     public static func ==(lhs: TestClass, rhs: TestClass) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestClass: Equatable {
                 }
                 """#,
                 macros: testMacros
@@ -1198,13 +1202,14 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
                     }
                 }
 
                 extension Outer.Inner: Equatable {
-                    public static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1229,13 +1234,14 @@ final class AutoEquatableMacroTests: XCTestCase {
                 package extension Outer {
                     struct Inner {
                         let id: Int
+
+                        public static func ==(lhs: Inner, rhs: Inner) -> Bool {
+                            lhs.id == rhs.id
+                        }
                     }
                 }
 
                 extension Outer.Inner: Equatable {
-                    package static func ==(lhs: Outer.Inner, rhs: Outer.Inner) -> Bool {
-                        lhs.id == rhs.id
-                    }
                 }
                 """#,
                 macros: testMacros
@@ -1259,12 +1265,13 @@ final class AutoEquatableMacroTests: XCTestCase {
                 public struct TestStruct {
                     let id: Int
                     let action: CommandWith<Int>
-                }
 
-                extension TestStruct: Equatable {
                     public static func ==(lhs: TestStruct, rhs: TestStruct) -> Bool {
                         lhs.id == rhs.id
                     }
+                }
+
+                extension TestStruct: Equatable {
                 }
                 """#,
                 macros: testMacros
