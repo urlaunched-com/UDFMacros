@@ -256,12 +256,10 @@ private enum TypeAnalyzer {
 
     /// Checks if a type name matches known Command closure type aliases.
     private static func isCommandTypeAlias(_ typeName: String) -> Bool {
-        switch typeName {
-        case "Command", "CommandWith", "CommandWith2", "CommandWith3", "CommandWith4", "CommandWith5":
+        if typeName == "Command" {
             return true
-        default:
-            return false
         }
+        return typeName.hasPrefix("CommandWith")
     }
 }
 
@@ -485,14 +483,17 @@ private extension ExtensionMacro {
                 // Enumerate associated parameters for indexing
                 let enumeratedParameters = assoc.parameters.enumerated()
                 // Generate binding identifiers for all values using TypeSyntax-based analysis
-                let lhsBindings = enumeratedParameters.map { index, param in
-                    TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "lhs\(index)" : "_"
-                }
-
+                let lhsBindings = getBindingCaseParameters(
+                    prefix: "lhs",
+                    enumeratedParameters: enumeratedParameters,
+                    ignoringTypeNames: ignoringTypeNames
+                )
                 // Generate binding identifiers for rhs values similarly
-                let rhsBindings = enumeratedParameters.map { index, param in
-                    TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "rhs\(index)" : "_"
-                }
+                let rhsBindings = getBindingCaseParameters(
+                    prefix: "rhs",
+                    enumeratedParameters: enumeratedParameters,
+                    ignoringTypeNames: ignoringTypeNames
+                )
 
                 // Create the tuple pattern for lhs bindings
                 let lhsPattern = lhsBindings.joined(separator: ", ")
@@ -516,6 +517,12 @@ private extension ExtensionMacro {
                 // No associated values: same-case implies equality
                 return StmtSyntax(stringLiteral: "case (.\(caseName), .\(caseName)): true\n")
             }
+        }
+    }
+
+    static func getBindingCaseParameters(prefix: String, enumeratedParameters: EnumeratedSequence<EnumCaseParameterListSyntax>, ignoringTypeNames: Set<String> = []) -> [String] {
+        return enumeratedParameters.map { index, param in
+            TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "\(prefix)\(index)" : "_"
         }
     }
 }
