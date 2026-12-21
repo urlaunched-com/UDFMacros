@@ -7,8 +7,34 @@ import SwiftSyntaxMacros
 /// comparing only those associated values whose types are Equatable by name.
 ///
 /// The macro inspects each enum case and synthesizes a `==` implementation
-/// in an `extension <Enum>: Equatable` block.
-public struct AutoEquatableMacro: ExtensionMacro {
+/// along with the `Equatable` conformance.
+public struct AutoEquatableMacro: MemberMacro, ExtensionMacro {
+    /// Generates the public equality method inside the annotated type.
+    ///
+    /// This placement lets Swift limit the method's visibility to that of an enclosing type.
+    ///
+    /// - Parameters:
+    ///   - node: The `@AutoEquatable` attribute syntax node.
+    ///   - providingMembersOf: The struct, class, or enum to which the macro is attached.
+    ///   - context: The lexical context used to check for an enclosing public extension.
+    ///
+    /// - Returns: The public `==` declaration when needed, or an empty array.
+    public static func expansion(
+        of node: AttributeSyntax,
+        providingMembersOf declaration: some DeclGroupSyntax,
+        in context: some MacroExpansionContext
+    ) throws -> [DeclSyntax] {
+        guard
+            requiresPublicConformanceMethods(for: declaration, in: context),
+            let name = declaration.asProtocol(NamedDeclSyntax.self)?.name
+        else {
+            return []
+        }
+        let type = IdentifierTypeSyntax(name: name.trimmed)
+        let extensions = try conformanceExtensions(of: node, attachedTo: declaration, providingExtensionsOf: type)
+        return publicMethods(from: extensions)
+    }
+
     /// Synthesizes an Equatable conformance for the attached enum.
     ///
     /// - Parameters:
@@ -18,14 +44,24 @@ public struct AutoEquatableMacro: ExtensionMacro {
     ///   - conformingTo: Unused in this macro (always `Equatable`).
     ///   - context: Contextual information for macro expansion.
     ///
-    /// - Returns: An array containing a single `ExtensionDeclSyntax`
-    ///   which implements the `static func ==` operator for the enum.
+    /// - Returns: An extension declaring the conformance and, for non-public types, implementing `static func ==`.
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,
         providingExtensionsOf type: some TypeSyntaxProtocol,
         conformingTo _: [TypeSyntax],
-        in _: some MacroExpansionContext
+        in context: some MacroExpansionContext
+    ) throws -> [ExtensionDeclSyntax] {
+        if requiresPublicConformanceMethods(for: declaration, in: context) {
+            return try [ExtensionDeclSyntax("extension \(type.trimmed): Equatable {}")]
+        }
+        return try conformanceExtensions(of: node, attachedTo: declaration, providingExtensionsOf: type)
+    }
+
+    private static func conformanceExtensions(
+        of node: AttributeSyntax,
+        attachedTo declaration: some DeclGroupSyntax,
+        providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws -> [ExtensionDeclSyntax] {
         // Additional closure type-alias names supplied at the call site (e.g. `CommandWith`
         // in another module) that SwiftSyntax cannot resolve on its own.
@@ -74,13 +110,50 @@ public struct AutoEquatableMacro: ExtensionMacro {
     }
 }
 
-public struct AutoHashableMacro: ExtensionMacro {
+public struct AutoHashableMacro: MemberMacro, ExtensionMacro {
+    /// Generates the public equality and hashing methods inside the annotated type.
+    ///
+    /// This placement lets Swift limit the methods' visibility to that of an enclosing type.
+    ///
+    /// - Parameters:
+    ///   - node: The `@AutoHashable` attribute syntax node.
+    ///   - providingMembersOf: The struct, class, or enum to which the macro is attached.
+    ///   - context: The lexical context used to check for an enclosing public extension.
+    ///
+    /// - Returns: The public `==` and `hash(into:)` declarations when needed, or an empty array.
+    public static func expansion(
+        of node: AttributeSyntax,
+        providingMembersOf declaration: some DeclGroupSyntax,
+        in context: some MacroExpansionContext
+    ) throws -> [DeclSyntax] {
+        guard
+            requiresPublicConformanceMethods(for: declaration, in: context),
+            let name = declaration.asProtocol(NamedDeclSyntax.self)?.name
+        else {
+            return []
+        }
+        let type = IdentifierTypeSyntax(name: name.trimmed)
+        let extensions = try conformanceExtensions(of: node, attachedTo: declaration, providingExtensionsOf: type)
+        return publicMethods(from: extensions)
+    }
+
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,
         providingExtensionsOf type: some TypeSyntaxProtocol,
         conformingTo _: [TypeSyntax],
-        in _: some MacroExpansionContext
+        in context: some MacroExpansionContext
+    ) throws -> [ExtensionDeclSyntax] {
+        if requiresPublicConformanceMethods(for: declaration, in: context) {
+            return try [ExtensionDeclSyntax("extension \(type.trimmed): Hashable {}")]
+        }
+        return try conformanceExtensions(of: node, attachedTo: declaration, providingExtensionsOf: type)
+    }
+
+    private static func conformanceExtensions(
+        of node: AttributeSyntax,
+        attachedTo declaration: some DeclGroupSyntax,
+        providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws -> [ExtensionDeclSyntax] {
         // Additional closure type-alias names supplied at the call site (e.g. `CommandWith`
         // in another module) that SwiftSyntax cannot resolve on its own.
@@ -116,6 +189,57 @@ public struct AutoHashableMacro: ExtensionMacro {
             return [ext.cast(ExtensionDeclSyntax.self)]
         } else {
             return []
+        }
+    }
+}
+
+private func requiresPublicConformanceMethods(
+    for declaration: some DeclGroupSyntax,
+    in context: some MacroExpansionContext
+) -> Bool {
+    let declSyntax: [any DeclSyntaxProtocol.Type] = [
+        EnumDeclSyntax.self,
+        StructDeclSyntax.self,
+        ClassDeclSyntax.self,
+    ]
+    guard declSyntax.contains(where: { declaration.is($0) }) else {
+        return false
+    }
+
+    for modifier in declaration.modifiers {
+        switch modifier.name.tokenKind {
+        case .keyword(.public), .keyword(.open):
+            return true
+        case .keyword(.internal), .keyword(.package), .keyword(.fileprivate), .keyword(.private):
+            return false
+        default:
+            continue
+        }
+    }
+
+    var enclosingContexts = context.lexicalContext[...]
+    // The compiler can include the attached declaration itself in the lexical context.
+    if let first = enclosingContexts.first,
+       first.trimmedDescription == declaration.asMacroLexicalContext()?.trimmedDescription
+    {
+        enclosingContexts = enclosingContexts.dropFirst()
+    }
+    let enclosingExtension = enclosingContexts.first?.as(ExtensionDeclSyntax.self)
+    return enclosingExtension?.modifiers.contains { $0.name.tokenKind == .keyword(.public) } == true
+}
+
+/// Extracts the generated functions from the conformance extensions and returns them
+/// as public methods for insertion into the annotated type.
+private func publicMethods(from extensions: [ExtensionDeclSyntax]) -> [DeclSyntax] {
+    // Inside the type, public witnesses also work when an enclosing type limits its visibility.
+    extensions.flatMap { declaration in
+        declaration.memberBlock.members.compactMap { member in
+            guard var function = member.decl.as(FunctionDeclSyntax.self)?.trimmed else { return nil }
+            function.modifiers = DeclModifierListSyntax {
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space))
+                function.modifiers
+            }
+            return DeclSyntax(function)
         }
     }
 }
@@ -254,12 +378,10 @@ private enum TypeAnalyzer {
 
     /// Checks if a type name matches known Command closure type aliases.
     private static func isCommandTypeAlias(_ typeName: String) -> Bool {
-        switch typeName {
-        case "Command", "CommandWith", "CommandWith2", "CommandWith3", "CommandWith4", "CommandWith5":
+        if typeName == "Command" {
             return true
-        default:
-            return false
         }
+        return typeName.hasPrefix("CommandWith")
     }
 }
 
@@ -300,15 +422,8 @@ private extension ExtensionMacro {
                 return (name: name, typeSyntax: typeAnnotation.type)
             }
         }
-        // Build comparisons for all properties using TypeSyntax-based analysis
-        let comparisons = properties.compactMap { prop in
-            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
-        }
-        let body = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
         // Build the static == function using SwiftSyntaxBuilder
-        let function = try FunctionDeclSyntax("static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
-            StmtSyntax("\(raw: body)")
-        }
+        let function = try equalizeFunction(properties: properties, type: type, ignoringTypeNames: ignoringTypeNames)
         // Create the extension embedding the function
         let extDecl: DeclSyntax =
             """
@@ -329,26 +444,18 @@ private extension ExtensionMacro {
             }
         }
 
-        // Build comparisons for all properties using TypeSyntax-based analysis
-        let comparisons = properties.compactMap { prop in
-            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
-        }
-        let equalsBody = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
-
         // Build hash combinations for properties that should be included
         let hashes = properties.compactMap { prop in
             TypeAnalyzer.shouldIncludeInHashing(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? StmtSyntax("hasher.combine(\(raw: prop.name))") : nil
-        }
-
-        // Build the static == function using SwiftSyntaxBuilder
-        let equalizeFunction = try FunctionDeclSyntax("static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
-            StmtSyntax("\(raw: equalsBody)")
         }
 
         // Build the hash function using SwiftSyntaxBuilder
         let hashFunction = try FunctionDeclSyntax("func hash(into hasher: inout Hasher)") {
             hashes
         }
+
+        // Build the static == function using SwiftSyntaxBuilder
+        let equalizeFunction = try equalizeFunction(properties: properties, type: type, ignoringTypeNames: ignoringTypeNames)
 
         // Create the extension with both equality and hash functions (Hashable requires Equatable)
         let extDecl: DeclSyntax =
@@ -410,14 +517,17 @@ private extension ExtensionMacro {
                 // Enumerate associated parameters for indexing
                 let enumeratedParameters = assoc.parameters.enumerated()
                 // Generate binding identifiers for all values using TypeSyntax-based analysis
-                let lhsBindings = enumeratedParameters.map { index, param in
-                    TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "lhs\(index)" : "_"
-                }
-
+                let lhsBindings = getBindingCaseParameters(
+                    prefix: "lhs",
+                    enumeratedParameters: enumeratedParameters,
+                    ignoringTypeNames: ignoringTypeNames
+                )
                 // Generate binding identifiers for rhs values similarly
-                let rhsBindings = enumeratedParameters.map { index, param in
-                    TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "rhs\(index)" : "_"
-                }
+                let rhsBindings = getBindingCaseParameters(
+                    prefix: "rhs",
+                    enumeratedParameters: enumeratedParameters,
+                    ignoringTypeNames: ignoringTypeNames
+                )
 
                 // Create the tuple pattern for lhs bindings
                 let lhsPattern = lhsBindings.joined(separator: ", ")
@@ -441,6 +551,23 @@ private extension ExtensionMacro {
                 // No associated values: same-case implies equality
                 return StmtSyntax(stringLiteral: "case (.\(caseName), .\(caseName)): true\n")
             }
+        }
+    }
+
+    static func equalizeFunction(properties: [(name: String, typeSyntax: TypeSyntax)], type: some TypeSyntaxProtocol, ignoringTypeNames: Set<String> = []) throws -> FunctionDeclSyntax {
+        let comparisons = properties.compactMap { prop in
+            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
+        }
+        let body = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
+        // Build the static == function using SwiftSyntaxBuilder
+        return try FunctionDeclSyntax("static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
+            StmtSyntax("\(raw: body)")
+        }
+    }
+
+    static func getBindingCaseParameters(prefix: String, enumeratedParameters: EnumeratedSequence<EnumCaseParameterListSyntax>, ignoringTypeNames: Set<String> = []) -> [String] {
+        return enumeratedParameters.map { index, param in
+            TypeAnalyzer.shouldIncludeInEquality(param.type, ignoringTypeNames: ignoringTypeNames) ? "\(prefix)\(index)" : "_"
         }
     }
 }

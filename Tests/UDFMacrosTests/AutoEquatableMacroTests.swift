@@ -5,6 +5,80 @@ import SwiftSyntaxMacrosTestSupport
 import XCTest
 
 final class AutoEquatableMacroTests: XCTestCase {
+    func testAutoEquatableForPublicTypes() throws {
+        #if canImport(UDFMacrosMacros)
+            assertMacroExpansion(
+                """
+                public typealias CommandWith<T> = (T) -> Void
+
+                @AutoEquatable
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+                }
+
+                @AutoEquatable
+                public struct Identifier {
+                    let value: Int
+                }
+
+                @AutoEquatable
+                open class Model {
+                    let value: Int = 0
+                }
+                """,
+                expandedSource: """
+                public typealias CommandWith<T> = (T) -> Void
+                public enum Route {
+                    case signIn
+                    case signOut(completion: CommandWith<String>)
+                    case myProfile(title: String)
+
+                    public static func ==(lhs: Route, rhs: Route) -> Bool {
+                        switch (lhs, rhs) {
+                        case (.signIn, .signIn):
+                            true
+                        case let (.signOut(_), .signOut(_)):
+                            true
+                        case let (.myProfile(lhs0), .myProfile(rhs0)):
+                            lhs0 == rhs0
+                        default:
+                            false
+                        }
+                    }
+                }
+                public struct Identifier {
+                    let value: Int
+
+                    public static func ==(lhs: Identifier, rhs: Identifier) -> Bool {
+                        lhs.value == rhs.value
+                    }
+                }
+                open class Model {
+                    let value: Int = 0
+
+                    public static func ==(lhs: Model, rhs: Model) -> Bool {
+                        lhs.value == rhs.value
+                    }
+                }
+
+                extension Route: Equatable {
+                }
+
+                extension Identifier: Equatable {
+                }
+
+                extension Model: Equatable {
+                }
+                """,
+                macros: testMacros
+            )
+        #else
+            throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
     func testAutoEquatableForEnum() throws {
         #if canImport(UDFMacrosMacros)
             assertMacroExpansion(
