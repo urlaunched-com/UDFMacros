@@ -15,11 +15,13 @@ import UDF
 ///   }
 ///   ```
 @attached(extension, conformances: Equatable, names: named(==))
+@attached(member, names: named(==))
 public macro AutoEquatable(ignoringTypeNames: [String] = []) = #externalMacro(module: "UDFMacrosMacros", type: "AutoEquatableMacro")
 
 /// - Parameter ignoringTypeNames: Same as `AutoEquatable(ignoringTypeNames:)` - additional
 ///   closure type-alias names to exclude from both the generated equality check and hashing.
 @attached(extension, conformances: Hashable, names: arbitrary)
+@attached(member, names: named(==), named(hash(into:)))
 public macro AutoHashable(ignoringTypeNames: [String] = []) = #externalMacro(module: "UDFMacrosMacros", type: "AutoHashableMacro")
 @attached(peer)
 public macro SensitiveField() = #externalMacro(module: "UDFMacrosMacros", type: "SensitiveFieldMacro")
