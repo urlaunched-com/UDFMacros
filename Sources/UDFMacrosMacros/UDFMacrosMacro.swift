@@ -208,9 +208,9 @@ private func requiresPublicConformanceMethods(
 
     for modifier in declaration.modifiers {
         switch modifier.name.tokenKind {
-        case .keyword(.public), .keyword(.open):
+        case .keyword(.public), .keyword(.open), .keyword(.package):
             return true
-        case .keyword(.internal), .keyword(.package), .keyword(.fileprivate), .keyword(.private):
+        case .keyword(.internal), .keyword(.fileprivate), .keyword(.private):
             return false
         default:
             continue
@@ -225,7 +225,9 @@ private func requiresPublicConformanceMethods(
         enclosingContexts = enclosingContexts.dropFirst()
     }
     let enclosingExtension = enclosingContexts.first?.as(ExtensionDeclSyntax.self)
-    return enclosingExtension?.modifiers.contains { $0.name.tokenKind == .keyword(.public) } == true
+    return enclosingExtension?.modifiers.contains {
+        $0.name.tokenKind == .keyword(.public) || $0.name.tokenKind == .keyword(.package) || $0.name.tokenKind == .keyword(.open)
+    } == true
 }
 
 /// Extracts the generated functions from the conformance extensions and returns them
