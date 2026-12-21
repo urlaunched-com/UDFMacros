@@ -364,15 +364,8 @@ private extension ExtensionMacro {
                 return (name: name, typeSyntax: typeAnnotation.type)
             }
         }
-        // Build comparisons for all properties using TypeSyntax-based analysis
-        let comparisons = properties.compactMap { prop in
-            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
-        }
-        let body = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
         // Build the static == function using SwiftSyntaxBuilder
-        let function = try FunctionDeclSyntax("\(raw: accessModifier)static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
-            StmtSyntax("\(raw: body)")
-        }
+        let function = try equalizeFunction(properties: properties, type: type, ignoringTypeNames: ignoringTypeNames)
         // Create the extension embedding the function
         let extDecl: DeclSyntax =
             """
@@ -398,21 +391,13 @@ private extension ExtensionMacro {
             }
         }
 
-        // Build comparisons for all properties using TypeSyntax-based analysis
-        let comparisons = properties.compactMap { prop in
-            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
-        }
-        let equalsBody = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
-
         // Build hash combinations for properties that should be included
         let hashes = properties.compactMap { prop in
             TypeAnalyzer.shouldIncludeInHashing(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? StmtSyntax("hasher.combine(\(raw: prop.name))") : nil
         }
 
         // Build the static == function using SwiftSyntaxBuilder
-        let equalizeFunction = try FunctionDeclSyntax("\(raw: accessModifier)static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
-            StmtSyntax("\(raw: equalsBody)")
-        }
+        let equalizeFunction = try equalizeFunction(properties: properties, type: type, ignoringTypeNames: ignoringTypeNames)
 
         // Build the hash function using SwiftSyntaxBuilder
         let hashFunction = try FunctionDeclSyntax("\(raw: accessModifier)func hash(into hasher: inout Hasher)") {
@@ -517,6 +502,17 @@ private extension ExtensionMacro {
                 // No associated values: same-case implies equality
                 return StmtSyntax(stringLiteral: "case (.\(caseName), .\(caseName)): true\n")
             }
+        }
+    }
+
+    static func equalizeFunction(properties: [(name: String, typeSyntax: TypeSyntax)], type: some TypeSyntaxProtocol, ignoringTypeNames: Set<String> = []) throws -> FunctionDeclSyntax {
+        let comparisons = properties.compactMap { prop in
+            TypeAnalyzer.shouldIncludeInEquality(prop.typeSyntax, ignoringTypeNames: ignoringTypeNames) ? "lhs.\(prop.name) == rhs.\(prop.name)" : nil
+        }
+        let body = comparisons.isEmpty ? "true" : comparisons.joined(separator: " && ")
+        // Build the static == function using SwiftSyntaxBuilder
+        return try FunctionDeclSyntax("static func ==(lhs: \(type.trimmed), rhs: \(type.trimmed)) -> Bool") {
+            StmtSyntax("\(raw: body)")
         }
     }
 
