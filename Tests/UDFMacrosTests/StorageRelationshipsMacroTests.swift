@@ -39,6 +39,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Restaurant>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Restaurant?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Restaurant?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -55,6 +73,12 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant>:
                             byId.insert(item: action.item)
                             byReviewId[action.parentId] = action.item.id
+
+                        case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byReviewId[action.parentId] = item.id
+                            }
 
                         default:
                             break
@@ -110,6 +134,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Restaurant>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Restaurant?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Restaurant?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -131,13 +173,31 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                             byId.insert(item: action.item)
                             byReviewId[action.parentId] = action.item.id
 
+                        case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byReviewId[action.parentId] = item.id
+                            }
+
                         case let action as Actions.DidLoadNestedItem<FortuneWheelResult.ID, Restaurant>:
                             byId.insert(item: action.item)
                             byFortuneResultId[action.parentId] = action.item.id
 
+                        case let action as Actions.DidLoadNestedItem<FortuneWheelResult.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byFortuneResultId[action.parentId] = item.id
+                            }
+
                         case let action as Actions.DidLoadNestedItem<Dish.ID, Restaurant>:
                             byId.insert(item: action.item)
                             byDishId[action.parentId] = action.item.id
+
+                        case let action as Actions.DidLoadNestedItem<Dish.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byDishId[action.parentId] = item.id
+                            }
 
                         default:
                             break
@@ -226,6 +286,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Movie>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Movie?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Movie?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Movie?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Movie?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -285,6 +363,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -315,6 +411,30 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish>:
                             byId.removeValue(forKey: action.item.id)
                             byRestaurantId[action.parentId]?.remove(action.item.id)
+
+                        case let action as Actions.DidLoadNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byRestaurantId.append(item.id, by: action.parentId)
+                            }
+
+                        case let action as Actions.DidLoadNestedItems<Restaurant.ID, Dish?>:
+                            let items = action.items.compactMap(\\.self)
+                            byId.insert(items: items)
+                            byRestaurantId.append(items.ids, by: action.parentId)
+
+                        case let action as Actions.DidLoadNestedByParents<Restaurant.ID, Dish?>:
+                            for (parentId, children) in action.dictionary {
+                                let items = children.compactMap(\\.self)
+                                byId.insert(items: items)
+                                byRestaurantId.append(items.ids, by: parentId)
+                            }
+
+                        case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                                byRestaurantId[action.parentId]?.remove(item.id)
+                            }
 
                         default:
                             break
@@ -367,6 +487,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Restaurant>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Restaurant?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Restaurant?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -386,6 +524,12 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                             byId.insert(item: action.item)
                             byReviewId[action.parentId] = action.item.id
 
+                        case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byReviewId[action.parentId] = item.id
+                            }
+
                         case let action as Actions.DidLoadNestedItem<Category.ID, Restaurant>:
                             byId.insert(item: action.item)
                             byCategoryId.append(action.item.id, by: action.parentId)
@@ -403,6 +547,30 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteNestedItem<Category.ID, Restaurant>:
                             byId.removeValue(forKey: action.item.id)
                             byCategoryId[action.parentId]?.remove(action.item.id)
+
+                        case let action as Actions.DidLoadNestedItem<Category.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byCategoryId.append(item.id, by: action.parentId)
+                            }
+
+                        case let action as Actions.DidLoadNestedItems<Category.ID, Restaurant?>:
+                            let items = action.items.compactMap(\\.self)
+                            byId.insert(items: items)
+                            byCategoryId.append(items.ids, by: action.parentId)
+
+                        case let action as Actions.DidLoadNestedByParents<Category.ID, Restaurant?>:
+                            for (parentId, children) in action.dictionary {
+                                let items = children.compactMap(\\.self)
+                                byId.insert(items: items)
+                                byCategoryId.append(items.ids, by: parentId)
+                            }
+
+                        case let action as Actions.DeleteNestedItem<Category.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                                byCategoryId[action.parentId]?.remove(item.id)
+                            }
 
                         default:
                             break
@@ -460,6 +628,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
 
                         case let action as Actions.DeleteItem<Movie>:
                             byId.removeValue(forKey: action.item.id)
+
+                        case let action as Actions.DidLoadItems<Movie?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Movie?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Movie?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Movie?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
 
                         default:
                             _reduceRelationships(action)
@@ -519,6 +705,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -547,6 +751,30 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish>:
                             byId.removeValue(forKey: action.item.id)
                             byRestaurantId[action.parentId]?.remove(action.item.id)
+
+                        case let action as Actions.DidLoadNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byRestaurantId.append(item.id, by: action.parentId)
+                            }
+
+                        case let action as Actions.DidLoadNestedItems<Restaurant.ID, Dish?>:
+                            let items = action.items.compactMap(\\.self)
+                            byId.insert(items: items)
+                            byRestaurantId.append(items.ids, by: action.parentId)
+
+                        case let action as Actions.DidLoadNestedByParents<Restaurant.ID, Dish?>:
+                            for (parentId, children) in action.dictionary {
+                                let items = children.compactMap(\\.self)
+                                byId.insert(items: items)
+                                byRestaurantId.append(items.ids, by: parentId)
+                            }
+
+                        case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                                byRestaurantId[action.parentId]?.remove(item.id)
+                            }
 
                         default:
                             break
@@ -602,6 +830,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -632,6 +878,30 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish>:
                             byId.removeValue(forKey: action.item.id)
                             byRestaurantId[action.parentId]?.remove(action.item.id)
+
+                        case let action as Actions.DidLoadNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byRestaurantId.append(item.id, by: action.parentId)
+                            }
+
+                        case let action as Actions.DidLoadNestedItems<Restaurant.ID, Dish?>:
+                            let items = action.items.compactMap(\\.self)
+                            byId.insert(items: items)
+                            byRestaurantId.append(items.ids, by: action.parentId)
+
+                        case let action as Actions.DidLoadNestedByParents<Restaurant.ID, Dish?>:
+                            for (parentId, children) in action.dictionary {
+                                let items = children.compactMap(\\.self)
+                                byId.insert(items: items)
+                                byRestaurantId.append(items.ids, by: parentId)
+                            }
+
+                        case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                                byRestaurantId[action.parentId]?.remove(item.id)
+                            }
 
                         default:
                             break
@@ -680,6 +950,24 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             _reduceRelationships(action)
                         }
@@ -710,6 +998,30 @@ final class StorageRelationshipsMacroTests: XCTestCase {
                         case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish>:
                             byId.removeValue(forKey: action.item.id)
                             byRestaurantId[action.parentId]?.remove(action.item.id)
+
+                        case let action as Actions.DidLoadNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byRestaurantId.append(item.id, by: action.parentId)
+                            }
+
+                        case let action as Actions.DidLoadNestedItems<Restaurant.ID, Dish?>:
+                            let items = action.items.compactMap(\\.self)
+                            byId.insert(items: items)
+                            byRestaurantId.append(items.ids, by: action.parentId)
+
+                        case let action as Actions.DidLoadNestedByParents<Restaurant.ID, Dish?>:
+                            for (parentId, children) in action.dictionary {
+                                let items = children.compactMap(\\.self)
+                                byId.insert(items: items)
+                                byRestaurantId.append(items.ids, by: parentId)
+                            }
+
+                        case let action as Actions.DeleteNestedItem<Restaurant.ID, Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                                byRestaurantId[action.parentId]?.remove(item.id)
+                            }
 
                         default:
                             break

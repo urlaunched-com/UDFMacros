@@ -30,6 +30,9 @@ public macro SensitiveData(option: SensitiveDataOption? = nil) = #externalMacro(
 /// and a `<lowerCamelCase(Item)>By(id:)` convenience accessor (e.g. `dishBy(id:)`
 /// for `Dish`) that most `Reducible` "AllX" storages repeat verbatim.
 ///
+/// Each action is handled for both `Item` and `Item?` payloads. A `nil`
+/// payload does nothing, and `nil` elements of `[Item?]` are skipped.
+///
 /// By default (`hasEmpty: true`, matching the existing codebase convention
 /// where most `Item` models already declare `static var empty`), the
 /// accessor falls back to `Item.empty` when the id isn't found. The attached

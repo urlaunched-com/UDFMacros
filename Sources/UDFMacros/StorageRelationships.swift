@@ -38,6 +38,9 @@ public enum RelationshipDescriptor {
 ///   `Actions.DidLoadNestedByParents<Parent.ID, Item>`
 /// - a pluralized accessor overload `<item>sBy(<label>: Parent.ID) -> [Item.ID]`
 ///
+/// Every case above is also generated for `Item?` payloads. A `nil` payload
+/// does nothing, so it never clears an existing relation.
+///
 /// For `.hasOne`, bulk "load nested items grouped by parent" is deliberately
 /// **not** generated. The single-item case (`DidLoadNestedItem`) is the only
 /// realistic load pattern for a one-to-one relationship in this codebase; if a

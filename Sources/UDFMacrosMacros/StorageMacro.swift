@@ -92,8 +92,25 @@ public struct StorageMacro: MemberMacro {
                 "    case let action as Actions.DeleteItem<\(itemTypeName)>:",
                 "        byId.removeValue(forKey: action.item.id)",
                 "",
-                "    default:",
             ]
+            // An Optional payload is a different generic specialization, so it needs its own case
+            let customCall = existingNames.contains("reduceCustom(_:)") ? ["        reduceCustom(action)"] : []
+            reduceLines += ["    case let action as Actions.DidLoadItems<\(itemTypeName)?>:", "        byId.insert(items: action.items.compactMap(\\.self))"]
+            reduceLines += customCall + [""]
+            for (actionName, statement) in [
+                ("DidLoadItem", "byId.insert(item: item)"),
+                ("DidUpdateItem", "byId[item.id] = item"),
+                ("DeleteItem", "byId.removeValue(forKey: item.id)"),
+            ] {
+                reduceLines += [
+                    "    case let action as Actions.\(actionName)<\(itemTypeName)?>:",
+                    "        if let item = action.item {",
+                    "            \(statement)",
+                    "        }",
+                ]
+                reduceLines += customCall + [""]
+            }
+            reduceLines.append("    default:")
             for line in defaultCaseLines {
                 reduceLines.append("        \(line)")
             }

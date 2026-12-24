@@ -177,6 +177,15 @@ public struct StorageRelationshipsMacro: MemberMacro {
             reduceRelationshipsLines.append("        byId.insert(item: action.item)")
             reduceRelationshipsLines.append("        \(relationship.propertyName)[action.parentId] = action.item.id")
             reduceRelationshipsLines.append("")
+
+            reduceRelationshipsLines += [
+                "    case let action as Actions.DidLoadNestedItem<\(relationship.parentTypeName).ID, \(itemTypeName)?>:",
+                "        if let item = action.item {",
+                "            byId.insert(item: item)",
+                "            \(relationship.propertyName)[action.parentId] = item.id",
+                "        }",
+                "",
+            ]
         }
         // hasMany's cases — additive (.append), matching the union convention
         // confirmed in AllDishes/AllReviews. DeleteNestedItem uses the
@@ -209,6 +218,34 @@ public struct StorageRelationshipsMacro: MemberMacro {
             reduceRelationshipsLines.append("        byId.removeValue(forKey: action.item.id)")
             reduceRelationshipsLines.append("        \(relationship.propertyName)[action.parentId]?.remove(action.item.id)")
             reduceRelationshipsLines.append("")
+
+            let optionalTypes = "\(relationship.parentTypeName).ID, \(itemTypeName)?"
+            reduceRelationshipsLines += [
+                "    case let action as Actions.DidLoadNestedItem<\(optionalTypes)>:",
+                "        if let item = action.item {",
+                "            byId.insert(item: item)",
+                "            \(relationship.propertyName).append(item.id, by: action.parentId)",
+                "        }",
+                "",
+                "    case let action as Actions.DidLoadNestedItems<\(optionalTypes)>:",
+                "        let items = action.items.compactMap(\\.self)",
+                "        byId.insert(items: items)",
+                "        \(relationship.propertyName).append(items.ids, by: action.parentId)",
+                "",
+                "    case let action as Actions.DidLoadNestedByParents<\(optionalTypes)>:",
+                "        for (parentId, children) in action.dictionary {",
+                "            let items = children.compactMap(\\.self)",
+                "            byId.insert(items: items)",
+                "            \(relationship.propertyName).append(items.ids, by: parentId)",
+                "        }",
+                "",
+                "    case let action as Actions.DeleteNestedItem<\(optionalTypes)>:",
+                "        if let item = action.item {",
+                "            byId.removeValue(forKey: item.id)",
+                "            \(relationship.propertyName)[action.parentId]?.remove(item.id)",
+                "        }",
+                "",
+            ]
         }
         reduceRelationshipsLines.append("    default:")
         reduceRelationshipsLines.append("        break")

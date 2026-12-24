@@ -32,6 +32,24 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Movie>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Movie?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Movie?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Movie?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Movie?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             break
                         }
@@ -77,6 +95,24 @@ final class StorageMacroTests: XCTestCase {
 
                         case let action as Actions.DeleteItem<FAQItem>:
                             byId.removeValue(forKey: action.item.id)
+
+                        case let action as Actions.DidLoadItems<FAQItem?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<FAQItem?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<FAQItem?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<FAQItem?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
 
                         default:
                             break
@@ -181,6 +217,24 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Movie>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Movie?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Movie?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Movie?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Movie?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+
                         default:
                             break
                         }
@@ -231,6 +285,24 @@ final class StorageMacroTests: XCTestCase {
 
                         case let action as Actions.DeleteItem<Restaurant>:
                             byId.removeValue(forKey: action.item.id)
+
+                        case let action as Actions.DidLoadItems<Restaurant?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Restaurant?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
 
                         default:
                             break
@@ -294,6 +366,28 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+                            reduceCustom(action)
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+                            reduceCustom(action)
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+                            reduceCustom(action)
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+                            reduceCustom(action)
+
                         default:
                             reduceCustom(action)
                         }
@@ -339,6 +433,24 @@ final class StorageMacroTests: XCTestCase {
 
                         case let action as Actions.DeleteItem<Dish>:
                             byId.removeValue(forKey: action.item.id)
+
+                        case let action as Actions.DidLoadItems<Dish?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+
+                        case let action as Actions.DidLoadItem<Dish?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+
+                        case let action as Actions.DidUpdateItem<Dish?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+
+                        case let action as Actions.DeleteItem<Dish?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
 
                         default:
                             break
@@ -449,6 +561,28 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DeleteItem<Restaurant>:
                             byId.removeValue(forKey: action.item.id)
 
+                        case let action as Actions.DidLoadItems<Restaurant?>:
+                            byId.insert(items: action.items.compactMap(\\.self))
+                            reduceCustom(action)
+
+                        case let action as Actions.DidLoadItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                            }
+                            reduceCustom(action)
+
+                        case let action as Actions.DidUpdateItem<Restaurant?>:
+                            if let item = action.item {
+                                byId[item.id] = item
+                            }
+                            reduceCustom(action)
+
+                        case let action as Actions.DeleteItem<Restaurant?>:
+                            if let item = action.item {
+                                byId.removeValue(forKey: item.id)
+                            }
+                            reduceCustom(action)
+
                         default:
                             _reduceRelationships(action)
                             reduceCustom(action)
@@ -466,6 +600,12 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant>:
                             byId.insert(item: action.item)
                             byReviewId[action.parentId] = action.item.id
+
+                        case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant?>:
+                            if let item = action.item {
+                                byId.insert(item: item)
+                                byReviewId[action.parentId] = item.id
+                            }
 
                         default:
                             break
