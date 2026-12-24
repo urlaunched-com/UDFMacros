@@ -604,7 +604,7 @@ final class StorageMacroTests: XCTestCase {
                         case let action as Actions.DidLoadNestedItem<Review.ID, Restaurant?>:
                             if let item = action.item {
                                 byId.insert(item: item)
-                                byReviewId[action.parentId] = item.id
+                                self.byReviewId[action.parentId] = item.id
                             }
 
                         default:

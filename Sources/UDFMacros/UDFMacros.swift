@@ -57,7 +57,9 @@ public macro SensitiveData(option: SensitiveDataOption? = nil) = #externalMacro(
 /// of `break` — write your bespoke cases there (e.g. `DidLoadPopularDishes`,
 /// `DidDislikeDish`) without needing to hand-write the whole `reduce`.
 /// If you don't declare `reduceCustom`, `default:` stays `break` exactly as
-/// before. For the rarer case where you need to override one of the
+/// before. The `Item?` cases also call `reduceCustom`, after the generated
+/// update, so a case that matches an Optional payload is still reached.
+/// For the rarer case where you need to override one of the
 /// standard four cases itself, write the full `reduce` by hand — the macro
 /// detects that and won't generate a conflicting one.
 @attached(member, names: named(byId), named(reduce), arbitrary)
